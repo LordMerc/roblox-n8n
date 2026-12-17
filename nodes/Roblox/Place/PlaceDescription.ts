@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { placeFilePreSend } from '../GenericFunctions';
+import { jsonObjectPreSend, placeFilePreSend } from '../GenericFunctions';
 
 export const placeOperations: INodeProperties[] = [
 	{
@@ -16,7 +16,8 @@ export const placeOperations: INodeProperties[] = [
 			{
 				name: 'Get Instance (Beta)',
 				value: 'get_instance',
-				description: 'Get a data model instance in a place, such as a script, and its properties',
+				description:
+					'Get a data model instance, such as a script, and its properties. Returns an operation; the instance is in response once done is true.',
 				action: 'Get instance',
 				routing: {
 					request: {
@@ -26,10 +27,11 @@ export const placeOperations: INodeProperties[] = [
 				},
 			},
 			{
-				name: 'Get Instance Update Operation (Beta)',
+				name: 'Get Instance Operation (Beta)',
 				value: 'get_instance_operation',
-				description: 'Check the status of a long-running Update Instance operation',
-				action: 'Get instance update operation',
+				description:
+					'Poll the operation returned by Get Instance, List Instance Children, or Update Instance',
+				action: 'Get instance operation',
 				routing: {
 					request: {
 						method: 'GET',
@@ -53,7 +55,7 @@ export const placeOperations: INodeProperties[] = [
 				name: 'List Instance Children (Beta)',
 				value: 'list_instance_children',
 				description:
-					'List the child instances of a data model instance. Use root as the instance ID to start at the top.',
+					'List the child instances of a data model instance (use root for the top). Returns an operation; the children are in response once done is true.',
 				action: 'List instance children',
 				routing: {
 					request: {
@@ -99,6 +101,9 @@ export const placeOperations: INodeProperties[] = [
 							updateMask: '={{ $parameter["instanceUpdateMask"] }}',
 						},
 						body: '={{ typeof $parameter["instanceBodyJson"] === "string" ? JSON.parse($parameter["instanceBodyJson"]) : $parameter["instanceBodyJson"] }}',
+					},
+					send: {
+						preSend: [jsonObjectPreSend([{ name: 'instanceBodyJson', label: 'Instance (JSON)' }])],
 					},
 				},
 			},
@@ -275,7 +280,8 @@ export const placeFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		required: true,
-		description: 'The operation ID returned by Update Instance',
+		description:
+			'The operation ID returned by Get Instance, List Instance Children, or Update Instance',
 		displayOptions: {
 			show: {
 				resource: ['place'],

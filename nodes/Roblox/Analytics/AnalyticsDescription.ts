@@ -1,4 +1,9 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { jsonObjectPreSend } from '../GenericFunctions';
+
+const validateDocument = {
+	preSend: [jsonObjectPreSend([{ name: 'dashboardDocumentJson', label: 'Dashboard Document' }])],
+};
 
 const analyticsUrl = '=/analytics-query-api/v1/universes/{{ $parameter["universeId"] }}';
 
@@ -78,6 +83,7 @@ export const analyticsOperations: INodeProperties[] = [
 	document: ${parseJson('dashboardDocumentJson')},
 } }}`,
 					},
+					send: validateDocument,
 				},
 			},
 			{
@@ -187,6 +193,7 @@ export const analyticsOperations: INodeProperties[] = [
 	};
 })() }}`,
 					},
+					send: validateDocument,
 				},
 			},
 			{
@@ -242,6 +249,7 @@ export const analyticsOperations: INodeProperties[] = [
 						url: '=/analytics-custom-dashboards/v1/universes/{{ $parameter["universeId"] }}/custom-dashboard-documents/validate',
 						body: `={{ { document: ${parseJson('dashboardDocumentJson')} } }}`,
 					},
+					send: validateDocument,
 				},
 			},
 		],
@@ -487,7 +495,7 @@ export const analyticsFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		description:
-			'Optional ETag from the last read. The change fails if the dashboard has changed since then.',
+			'ETag from the last read. Required when changing the name or description (ignored for pin-only changes); the change fails if the dashboard has changed since then.',
 		displayOptions: {
 			show: {
 				resource: ['analytics'],

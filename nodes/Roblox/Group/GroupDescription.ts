@@ -377,6 +377,7 @@ export const groupOperations: INodeProperties[] = [
 						qs: {
 							Limit: '={{ $parameter["invitation_list_query"].limit }}',
 							Cursor: '={{ $parameter["invitation_list_query"].cursor }}',
+							SortOrder: '={{ $parameter["invitation_list_query"].sortOrder }}',
 						},
 					},
 				},
@@ -444,6 +445,7 @@ export const groupOperations: INodeProperties[] = [
 						qs: {
 							Limit: '={{ $parameter["invitation_list_query"].limit }}',
 							Cursor: '={{ $parameter["invitation_list_query"].cursor }}',
+							SortOrder: '={{ $parameter["invitation_list_query"].sortOrder }}',
 						},
 					},
 				},
@@ -1197,6 +1199,16 @@ export const groupFields: INodeProperties[] = [
 				],
 				default: 10,
 				description: 'Max number of results to return',
+			},
+			{
+				displayName: 'Sort Order',
+				name: 'sortOrder',
+				type: 'options',
+				options: [
+					{ name: 'Ascending', value: 'Asc' },
+					{ name: 'Descending', value: 'Desc' },
+				],
+				default: 'Asc',
 			},
 		],
 	},

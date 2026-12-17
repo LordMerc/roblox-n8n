@@ -205,7 +205,7 @@ r = request(
 );
 assert.deepEqual(r.body, {
 	pluginAssetId: '555',
-	basePrice: { currencyCode: 'USD', quantity: { significand: 499, exponent: -2 } },
+	basePrice: { currencyCode: 'USD', quantity: { significand: 4990000000, exponent: -9 } },
 	published: true,
 });
 r = request(
@@ -342,12 +342,16 @@ r = request(
 	'PATCH',
 	{
 		adCampaignId: 'c1',
-		ad_campaign_update_fields: { status: 'PAUSED', budgetUsd: 2.5 },
+		ad_campaign_update_fields: { status: 'PAUSED', budgetUsd: 2.5, durationInDays: 0 },
 		adAdditionalJson: '{}',
 	},
 	`${ads}/campaigns/c1`,
 );
-assert.deepEqual(r.body, { status: 'PAUSED', budget: { amountMicros: '2500000' } });
+assert.deepEqual(r.body, {
+	status: 'PAUSED',
+	budget: { amountMicros: '2500000' },
+	schedule: { durationInDays: 0 },
+});
 r = request(
 	'advertising',
 	'batch_get_campaign_status',
@@ -582,10 +586,10 @@ r = request(
 	'matchmaking',
 	'update_scoring_configuration',
 	'PATCH',
-	{ ...mmParams, mmName: '', mmWeightsJson: '{}' },
+	{ ...mmParams, mmName: 'Casual', mmWeightsJson: '{}' },
 	`${mm}/scoring-configuration/cfg`,
 );
-assert.deepEqual(r.body, { scoringConfigurationId: 'cfg' });
+assert.deepEqual(r.body, { scoringConfigurationId: 'cfg', name: 'Casual' });
 r = request(
 	'matchmaking',
 	'set_place_scoring_configuration',
@@ -615,13 +619,17 @@ assert.deepEqual(r.body, {
 		playerNumericalSignalConfiguration: { maxRelevantDifference: 10 },
 	},
 });
-request(
+r = request(
 	'matchmaking',
 	'update_custom_signal',
 	'PATCH',
-	{ ...mmParams, mmSignalType: 'PlayerNumerical', mmSignalWeight: 1, mmSignalJson: '{}' },
+	{ ...mmParams, mm_signal_update_fields: { weight: 0.5 }, mmSignalJson: '{}' },
 	`${mm}/scoring-configuration/cfg/signals/Skill`,
 );
+assert.deepEqual(r.body, {
+	scoringConfigurationId: 'cfg',
+	signalConfiguration: { name: 'Skill', weight: 0.5 },
+});
 r = request(
 	'matchmaking',
 	'create_player_attribute',
@@ -719,6 +727,12 @@ const fakeContext = (parameters) => ({
 	assert.equal(out.baseURL, 'https://groups.roblox.com');
 	assert.equal(out.url, '/v2/groups/1/invitations');
 
+	out = await generic.customRequestPreSend.call(
+		fakeContext({ customMethod: 'GET', customPath: '//apis.roblox.com/x' }),
+		base(),
+	);
+	assert.equal(out.url, '/apis.roblox.com/x');
+
 	await assert.rejects(
 		generic.customRequestPreSend.call(
 			fakeContext({ customMethod: 'GET', customPath: 'https://roblox.com.evil.example/x' }),
@@ -741,6 +755,36 @@ const fakeContext = (parameters) => ({
 		),
 		/JSON object/,
 	);
+
+	// JSON object fields are validated in preSend, where the error reaches the user
+	const preSendOf = (resource, operation) =>
+		operationsFor(resource)[operation].routing.send.preSend[0];
+	await assert.rejects(
+		preSendOf('matchmaking', 'create_player_attribute').call(
+			fakeContext({ mmAttributeJson: '[1]' }),
+			base(),
+		),
+		/Additional Fields \(JSON\) must be a JSON object/,
+	);
+	await assert.rejects(
+		preSendOf('advertising', 'create_campaign').call(
+			fakeContext({ adAdditionalJson: '{bad' }),
+			base(),
+		),
+		/must be valid JSON/,
+	);
+	await assert.rejects(
+		preSendOf('creatorStoreProduct', 'search_creator_store').call(
+			fakeContext({ creator_store_search_options: { additionalJson: '"x"' } }),
+			base(),
+		),
+		/must be a JSON object/,
+	);
+	await preSendOf('analytics', 'create_custom_dashboard').call(
+		fakeContext({ dashboardDocumentJson: { pages: [] } }),
+		base(),
+	);
+	await preSendOf('place', 'update_instance').call(fakeContext({ instanceBodyJson: '{}' }), base());
 
 	console.log('December 2026 Open Cloud endpoint tests passed');
 })().catch((error) => {

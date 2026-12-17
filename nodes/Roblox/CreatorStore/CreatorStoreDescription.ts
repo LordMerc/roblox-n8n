@@ -1,13 +1,15 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { jsonObjectPreSend } from '../GenericFunctions';
 
 const productUrl = '=/cloud/v2/creator-store-products/{{ $parameter["creatorStoreProductId"] }}';
 
-// Prices are sent as a Decimal: 4.99 USD becomes { significand: 499, exponent: -2 }.
+// Roblox requires exponent -9: 4.99 USD becomes { significand: 4990000000, exponent: -9 }.
 const priceExpression = (value: string) => `(() => {
 	const cents = Math.round(Number(${value}) * 100);
 	return {
 		currencyCode: "USD",
-		quantity: cents === 0 ? { significand: 0, exponent: 0 } : { significand: cents, exponent: -2 },
+		quantity:
+			cents === 0 ? { significand: 0, exponent: 0 } : { significand: cents * 10000000, exponent: -9 },
 	};
 })()`;
 
@@ -202,6 +204,16 @@ export const creatorStoreOperations: INodeProperties[] = [
 						method: 'POST',
 						url: `${toolboxUrl}/v2/assets:search`,
 						body: searchBody,
+					},
+					send: {
+						preSend: [
+							jsonObjectPreSend([
+								{
+									name: 'creator_store_search_options.additionalJson',
+									label: 'Additional Fields (JSON)',
+								},
+							]),
+						],
 					},
 				},
 			},

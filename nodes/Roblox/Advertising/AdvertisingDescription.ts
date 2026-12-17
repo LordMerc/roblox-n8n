@@ -1,4 +1,9 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { jsonObjectPreSend } from '../GenericFunctions';
+
+const validateJson = {
+	preSend: [jsonObjectPreSend([{ name: 'adAdditionalJson', label: 'Additional Fields (JSON)' }])],
+};
 
 const adsUrl = '/ads-management/v1';
 
@@ -42,7 +47,7 @@ const updateCampaignBody = `={{ (() => {
 	const fields = $parameter["ad_campaign_update_fields"] || {};
 	const schedule = {
 		...(fields.startTime ? { startTime: ${toUtc('fields.startTime')} } : {}),
-		...(fields.durationInDays ? { durationInDays: fields.durationInDays } : {}),
+		...(fields.durationInDays !== undefined ? { durationInDays: fields.durationInDays } : {}),
 	};
 	return {
 		...(fields.name ? { name: fields.name } : {}),
@@ -96,6 +101,7 @@ export const advertisingOperations: INodeProperties[] = [
 						url: `${adsUrl}/campaigns`,
 						body: createCampaignBody,
 					},
+					send: validateJson,
 				},
 			},
 			{
@@ -239,6 +245,7 @@ export const advertisingOperations: INodeProperties[] = [
 						url: `=${adsUrl}/campaigns/{{ $parameter["adCampaignId"] }}`,
 						body: updateCampaignBody,
 					},
+					send: validateJson,
 				},
 			},
 			{
@@ -391,9 +398,11 @@ export const advertisingFields: INodeProperties[] = [
 		displayName: 'Duration (Days)',
 		name: 'adDurationInDays',
 		type: 'number',
-		typeOptions: { minValue: 1, maxValue: 3650 },
+		typeOptions: { minValue: 0, maxValue: 3650 },
 		default: 7,
 		required: true,
+		description:
+			'0 means no end date (DAILY budgets only). LIFETIME budgets need a positive value.',
 		displayOptions: createOnly,
 	},
 	{
@@ -441,9 +450,9 @@ export const advertisingFields: INodeProperties[] = [
 				displayName: 'Duration (Days)',
 				name: 'durationInDays',
 				type: 'number',
-				typeOptions: { minValue: 1, maxValue: 3650 },
+				typeOptions: { minValue: 0, maxValue: 3650 },
 				default: 7,
-				description: 'Only allowed before the campaign starts',
+				description: 'Only allowed before the campaign starts. 0 means no end date.',
 			},
 			{
 				displayName: 'Name',

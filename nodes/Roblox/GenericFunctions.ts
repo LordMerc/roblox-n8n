@@ -326,7 +326,8 @@ export async function customRequestPreSend(
 		requestOptions.baseURL = url.origin;
 		path = url.pathname + url.search;
 	}
-	if (!path.startsWith('/')) path = `/${path}`;
+	// Collapse leading slashes so a path like //apis.roblox.com/x is not treated as a full URL.
+	path = `/${path.replace(/^\/+/, '')}`;
 
 	const qs = parseJsonParameter(this, 'customQueryJson', 'Query Parameters');
 	if (qs !== undefined && (Array.isArray(qs) || typeof qs !== 'object')) {
@@ -344,4 +345,41 @@ export async function customRequestPreSend(
 		delete requestOptions.body;
 	}
 	return requestOptions;
+}
+
+/**
+ * Returns a preSend that checks JSON fields hold JSON objects.
+ * n8n swallows plain errors thrown inside expressions (the body silently becomes empty),
+ * so the check runs here, where a NodeOperationError reaches the user.
+ * A dotted name such as "options.additionalJson" reads an option inside a collection.
+ */
+export function jsonObjectPreSend(fields: Array<{ name: string; label: string }>) {
+	return async function (
+		this: IExecuteSingleFunctions,
+		requestOptions: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		for (const { name, label } of fields) {
+			const [parameter, option] = name.split('.');
+			let raw: unknown;
+			try {
+				raw = this.getNodeParameter(parameter, undefined) as unknown;
+			} catch (error) {
+				continue;
+			}
+			if (option !== undefined) raw = (raw as IDataObject | undefined)?.[option];
+			if (raw === undefined || raw === null || raw === '') continue;
+			let value = raw;
+			if (typeof raw === 'string') {
+				try {
+					value = JSON.parse(raw);
+				} catch (error) {
+					throw new NodeOperationError(this.getNode(), `${label} must be valid JSON`);
+				}
+			}
+			if (value === null || Array.isArray(value) || typeof value !== 'object') {
+				throw new NodeOperationError(this.getNode(), `${label} must be a JSON object`);
+			}
+		}
+		return requestOptions;
+	};
 }

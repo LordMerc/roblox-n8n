@@ -1,4 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { jsonObjectPreSend } from '../GenericFunctions';
 
 const mmUrl = '/matchmaking-api/v1/matchmaking';
 const configUrl = `=${mmUrl}/scoring-configuration/{{ $parameter["scoringConfigurationId"] }}`;
@@ -34,11 +35,31 @@ const signalBody = `={{ {
 	},
 } }}`;
 
+// Update sends only the fields the user set, so a weight change does not overwrite the settings.
+const signalUpdateBody = `={{ (() => {
+	const fields = $parameter["mm_signal_update_fields"] || {};
+	return {
+		scoringConfigurationId: $parameter["scoringConfigurationId"],
+		signalConfiguration: {
+			name: $parameter["mmSignalName"],
+			...(fields.weight !== undefined ? { weight: fields.weight } : {}),
+			...(fields.customSignalType ? { customSignalType: fields.customSignalType } : {}),
+			...${jsonObject('mmSignalJson')},
+		},
+	};
+})() }}`;
+
 const weightsBody = (create: boolean) => `={{ {
 	${create ? 'universeId: Number($parameter["universeId"]), template: $parameter["mmTemplate"],' : 'scoringConfigurationId: $parameter["scoringConfigurationId"],'}
 	...($parameter["mmName"] ? { name: $parameter["mmName"] } : {}),
 	...${jsonObject('mmWeightsJson')},
 } }}`;
+
+const validateJson = jsonObjectPreSend([
+	{ name: 'mmWeightsJson', label: 'Weights (JSON)' },
+	{ name: 'mmAttributeJson', label: 'Additional Fields (JSON)' },
+	{ name: 'mmSignalJson', label: 'Signal Settings (JSON)' },
+]);
 
 const op = (
 	name: string,
@@ -58,6 +79,7 @@ const op = (
 			url,
 			...extra,
 		},
+		...(extra.body ? { send: { preSend: [validateJson] } } : {}),
 	},
 });
 
@@ -241,7 +263,7 @@ export const matchmakingOperations: INodeProperties[] = [
 				'Change the weight or settings of a custom signal',
 				'PATCH',
 				`${configUrl}/signals/{{ $parameter["mmSignalName"] }}`,
-				{ body: signalBody },
+				{ body: signalUpdateBody },
 			),
 			op(
 				'Update Player Attribute',
@@ -381,7 +403,16 @@ export const matchmakingFields: INodeProperties[] = [
 		default: '{\n  "matchmakingSignalWeights": {},\n  "customSignalWeights": {}\n}',
 		description:
 			'Signal weights, for example {"matchmakingSignalWeights": {"Latency": 0.5}, "customSignalWeights": {"Skill": 1}}',
-		displayOptions: show(['create_scoring_configuration', 'update_scoring_configuration']),
+		displayOptions: show(['create_scoring_configuration']),
+	},
+	{
+		displayName: 'Weights (JSON)',
+		name: 'mmWeightsJson',
+		type: 'json',
+		default: '{}',
+		description:
+			'Weights to change, for example {"matchmakingSignalWeights": {"Latency": 0.5}}. Leave as {} to keep the current weights.',
+		displayOptions: show(['update_scoring_configuration']),
 	},
 	{
 		displayName: 'Data Type',
@@ -432,7 +463,7 @@ export const matchmakingFields: INodeProperties[] = [
 			{ name: 'Server Numerical', value: 'ServerNumerical' },
 		],
 		default: 'PlayerNumerical',
-		displayOptions: show(['create_custom_signal', 'update_custom_signal']),
+		displayOptions: show(['create_custom_signal']),
 	},
 	{
 		displayName: 'Weight',
@@ -440,16 +471,44 @@ export const matchmakingFields: INodeProperties[] = [
 		type: 'number',
 		typeOptions: { numberPrecision: 2 },
 		default: 1,
-		displayOptions: show(['create_custom_signal', 'update_custom_signal']),
+		displayOptions: show(['create_custom_signal']),
+	},
+	{
+		displayName: 'Update Fields',
+		name: 'mm_signal_update_fields',
+		type: 'collection',
+		default: {},
+		placeholder: 'Add Field',
+		displayOptions: show(['update_custom_signal']),
+		options: [
+			{
+				displayName: 'Signal Type',
+				name: 'customSignalType',
+				type: 'options',
+				options: [
+					{ name: 'Player Categorical', value: 'PlayerCategorical' },
+					{ name: 'Player Numerical', value: 'PlayerNumerical' },
+					{ name: 'Server Categorical', value: 'ServerCategorical' },
+					{ name: 'Server Numerical', value: 'ServerNumerical' },
+				],
+				default: 'PlayerNumerical',
+			},
+			{
+				displayName: 'Weight',
+				name: 'weight',
+				type: 'number',
+				typeOptions: { numberPrecision: 2 },
+				default: 1,
+			},
+		],
 	},
 	{
 		displayName: 'Signal Settings (JSON)',
 		name: 'mmSignalJson',
 		type: 'json',
-		default:
-			'{\n  "playerNumericalSignalConfiguration": {\n    "playerAttribute": { "id": "" },\n    "maxRelevantDifference": 100\n  }\n}',
+		default: '{}',
 		description:
-			'The type-specific settings merged into signalConfiguration, such as playerNumericalSignalConfiguration',
+			'Type-specific settings merged into signalConfiguration, for example {"playerNumericalSignalConfiguration": {"playerAttribute": {...}, "maxRelevantDifference": 100}}. On update, leave as {} to keep the current settings.',
 		displayOptions: show(['create_custom_signal', 'update_custom_signal']),
 	},
 	{
