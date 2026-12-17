@@ -210,6 +210,19 @@ export const groupOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Get Group Invitation (Beta)',
+				value: 'get_invitation',
+				description: 'Get an invitation to a group',
+				action: 'Get group invitation',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'GET',
+						url: '=/v2/groups/{{ $parameter["groupId"] }}/invitations/{{ $parameter["invitationId"] }}',
+					},
+				},
+			},
+			{
 				name: 'Get Group Policies',
 				value: 'get_group_policies',
 				description: 'Retrieve group policy info used for compliance',
@@ -274,6 +287,32 @@ export const groupOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Get Universe Payouts (Beta)',
+				value: 'get_universe_payouts',
+				description: 'Get the recurring payouts set up for a group-owned universe',
+				action: 'Get universe payouts',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'GET',
+						url: '=/v1/universes/{{ $parameter["payoutUniverseId"] }}/payouts',
+					},
+				},
+			},
+			{
+				name: 'Get User Group Invitation (Beta)',
+				value: 'get_user_invitation',
+				description: 'Get the open invitation to a group for a user',
+				action: 'Get user group invitation',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'GET',
+						url: '=/v2/groups/{{ $parameter["groupId"] }}/users/{{ $parameter["invitationUserId"] }}/invitation',
+					},
+				},
+			},
+			{
 				name: 'List Group Forum Categories',
 				value: 'list_forum_categories',
 				description: 'List forum categories in a group',
@@ -283,8 +322,7 @@ export const groupOperations: INodeProperties[] = [
 						method: 'GET',
 						url: '=/cloud/v2/groups/{{ $parameter["groupId"] }}/forum-categories',
 						qs: {
-							maxPageSize:
-								'={{ $parameter["group_forum_categories_query"].maxPageSize }}',
+							maxPageSize: '={{ $parameter["group_forum_categories_query"].maxPageSize }}',
 							pageToken: '={{ $parameter["group_forum_categories_query"].pageToken }}',
 							filter: '={{ $parameter["group_forum_categories_query"].filter }}',
 						},
@@ -301,8 +339,7 @@ export const groupOperations: INodeProperties[] = [
 						method: 'GET',
 						url: '=/cloud/v2/groups/{{ $parameter["groupId"] }}/forum-categories/{{ $parameter["forumCategoryId"] }}/posts/{{ $parameter["postId"] }}/comments',
 						qs: {
-							maxPageSize:
-								'={{ $parameter["group_forum_comments_query"].maxPageSize }}',
+							maxPageSize: '={{ $parameter["group_forum_comments_query"].maxPageSize }}',
 							pageToken: '={{ $parameter["group_forum_comments_query"].pageToken }}',
 							filter: '={{ $parameter["group_forum_comments_query"].filter }}',
 						},
@@ -323,6 +360,24 @@ export const groupOperations: INodeProperties[] = [
 							pageToken: '={{ $parameter["group_forum_posts_query"].pageToken }}',
 							filter: '={{ $parameter["group_forum_posts_query"].filter }}',
 							view: '={{ $parameter["group_forum_posts_query"].view }}',
+						},
+					},
+				},
+			},
+			{
+				name: 'List Group Invitations (Beta)',
+				value: 'list_invitations',
+				description: 'List open invitations to a group',
+				action: 'List group invitations',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'GET',
+						url: '=/v2/groups/{{ $parameter["groupId"] }}/invitations',
+						qs: {
+							Limit: '={{ $parameter["invitation_list_query"].limit }}',
+							Cursor: '={{ $parameter["invitation_list_query"].cursor }}',
+							SortOrder: '={{ $parameter["invitation_list_query"].sortOrder }}',
 						},
 					},
 				},
@@ -374,6 +429,51 @@ export const groupOperations: INodeProperties[] = [
 							maxPageSize: '={{ $parameter["group_roles_query"].maxPageSize }}',
 							pageToken: '={{ $parameter["group_roles_query"].pageToken }}',
 						},
+					},
+				},
+			},
+			{
+				name: 'List Role Invitations (Beta)',
+				value: 'list_role_invitations',
+				description: 'List open invitations to a group that grant a specific role',
+				action: 'List role invitations',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'GET',
+						url: '=/v2/groups/{{ $parameter["groupId"] }}/roles/{{ $parameter["invitationRoleId"] }}/invitations',
+						qs: {
+							Limit: '={{ $parameter["invitation_list_query"].limit }}',
+							Cursor: '={{ $parameter["invitation_list_query"].cursor }}',
+							SortOrder: '={{ $parameter["invitation_list_query"].sortOrder }}',
+						},
+					},
+				},
+			},
+			{
+				name: 'Respond to Group Invitation (Beta)',
+				value: 'respond_to_invitation',
+				description: 'Accept or decline an invitation to a group as the recipient',
+				action: 'Respond to group invitation',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'PATCH',
+						url: '=/v2/groups/{{ $parameter["groupId"] }}/invitations/{{ $parameter["invitationId"] }}',
+						body: '={{ { status: $parameter["invitationStatus"] } }}',
+					},
+				},
+			},
+			{
+				name: 'Revoke Group Invitation (Beta)',
+				value: 'revoke_invitation',
+				description: 'Revoke an open invitation to a group',
+				action: 'Revoke group invitation',
+				routing: {
+					request: {
+						baseURL: 'https://groups.roblox.com',
+						method: 'DELETE',
+						url: '=/v2/groups/{{ $parameter["groupId"] }}/invitations/{{ $parameter["invitationId"] }}',
 					},
 				},
 			},
@@ -449,16 +549,13 @@ export const groupOperations: INodeProperties[] = [
 						method: 'PATCH',
 						url: '=/legacy-groups/v1/groups/{{ $parameter["groupId"] }}/settings',
 						body: {
-							isApprovalRequired:
-								'={{ $parameter["group_settings_update"].isApprovalRequired }}',
-							areEnemiesAllowed:
-								'={{ $parameter["group_settings_update"].areEnemiesAllowed }}',
+							isApprovalRequired: '={{ $parameter["group_settings_update"].isApprovalRequired }}',
+							areEnemiesAllowed: '={{ $parameter["group_settings_update"].areEnemiesAllowed }}',
 							areGroupFundsVisible:
 								'={{ $parameter["group_settings_update"].areGroupFundsVisible }}',
 							areGroupGamesVisible:
 								'={{ $parameter["group_settings_update"].areGroupGamesVisible }}',
-							verificationLevel:
-								'={{ $parameter["group_settings_update"].verificationLevel }}',
+							verificationLevel: '={{ $parameter["group_settings_update"].verificationLevel }}',
 							accountTenureRequirement:
 								'={{ $parameter["group_settings_update"].accountTenureRequirement }}',
 							slowmode: '={{ $parameter["group_settings_update"].slowmode }}',
@@ -503,6 +600,12 @@ export const groupFields: INodeProperties[] = [
 					'update_member_role',
 					'update_notification_preference',
 					'update_settings',
+					'get_invitation',
+					'get_user_invitation',
+					'list_invitations',
+					'list_role_invitations',
+					'respond_to_invitation',
+					'revoke_invitation',
 				],
 			},
 		},
@@ -991,6 +1094,121 @@ export const groupFields: INodeProperties[] = [
 				default: 0,
 				description: 'The group notification type',
 				options: GROUP_NOTIFICATION_TYPE_OPTIONS,
+			},
+		],
+	},
+	{
+		displayName: 'Invitation ID',
+		name: 'invitationId',
+		type: 'string',
+		default: '',
+		required: true,
+		displayOptions: {
+			show: {
+				resource: ['group'],
+				operation: ['get_invitation', 'respond_to_invitation', 'revoke_invitation'],
+			},
+		},
+	},
+	{
+		displayName: 'User ID',
+		name: 'invitationUserId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The invited user',
+		displayOptions: {
+			show: {
+				resource: ['group'],
+				operation: ['get_user_invitation'],
+			},
+		},
+	},
+	{
+		displayName: 'Role ID',
+		name: 'invitationRoleId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The role the invitations grant',
+		displayOptions: {
+			show: {
+				resource: ['group'],
+				operation: ['list_role_invitations'],
+			},
+		},
+	},
+	{
+		displayName: 'Response',
+		name: 'invitationStatus',
+		type: 'options',
+		options: [
+			{ name: 'Accept', value: 'Accepted' },
+			{ name: 'Decline', value: 'Declined' },
+		],
+		default: 'Accepted',
+		displayOptions: {
+			show: {
+				resource: ['group'],
+				operation: ['respond_to_invitation'],
+			},
+		},
+	},
+	{
+		displayName: 'Universe ID',
+		name: 'payoutUniverseId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The group-owned universe ID',
+		displayOptions: {
+			show: {
+				resource: ['group'],
+				operation: ['get_universe_payouts'],
+			},
+		},
+	},
+	{
+		displayName: 'Query Options',
+		name: 'invitation_list_query',
+		type: 'collection',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['group'],
+				operation: ['list_invitations', 'list_role_invitations'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Cursor',
+				name: 'cursor',
+				type: 'string',
+				default: '',
+				description: 'Cursor from a previous response to get the next page',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'options',
+				options: [
+					{ name: '10', value: 10 },
+					{ name: '25', value: 25 },
+					{ name: '50', value: 50 },
+					{ name: '100', value: 100 },
+				],
+				default: 10,
+				description: 'Max number of results to return',
+			},
+			{
+				displayName: 'Sort Order',
+				name: 'sortOrder',
+				type: 'options',
+				options: [
+					{ name: 'Ascending', value: 'Asc' },
+					{ name: 'Descending', value: 'Desc' },
+				],
+				default: 'Asc',
 			},
 		],
 	},

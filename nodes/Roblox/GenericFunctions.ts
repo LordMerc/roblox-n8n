@@ -286,3 +286,100 @@ export async function secretPreSend(
 	requestOptions.body = body;
 	return requestOptions;
 }
+
+const parseJsonParameter = (
+	context: IExecuteSingleFunctions,
+	name: string,
+	label: string,
+): IDataObject | unknown[] | undefined => {
+	const raw = context.getNodeParameter(name, '') as unknown;
+	if (raw === undefined || raw === null || raw === '') return undefined;
+	if (typeof raw !== 'string') return raw as IDataObject;
+	if (raw.trim() === '') return undefined;
+	try {
+		return JSON.parse(raw) as IDataObject;
+	} catch (error) {
+		throw new NodeOperationError(context.getNode(), `${label} must be valid JSON`);
+	}
+};
+
+/**
+ * Builds a request to any Open Cloud endpoint for the Custom API Request operation.
+ * A path is sent to apis.roblox.com; a full https://*.roblox.com URL is sent to that host.
+ * The credential still adds the x-api-key header.
+ */
+export async function customRequestPreSend(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const method = (this.getNodeParameter('customMethod') as string).toUpperCase();
+	let path = String(this.getNodeParameter('customPath') as string).trim();
+	if (/^https?:\/\//i.test(path)) {
+		const url = new URL(path);
+		// Some Open Cloud endpoints live on other Roblox hosts, such as groups.roblox.com.
+		if (url.protocol !== 'https:' || !/(^|\.)roblox\.com$/i.test(url.hostname)) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Custom API Request only calls https://*.roblox.com. Use a path such as /cloud/v2/users/1.',
+			);
+		}
+		requestOptions.baseURL = url.origin;
+		path = url.pathname + url.search;
+	}
+	// Collapse leading slashes so a path like //apis.roblox.com/x is not treated as a full URL.
+	path = `/${path.replace(/^\/+/, '')}`;
+
+	const qs = parseJsonParameter(this, 'customQueryJson', 'Query Parameters');
+	if (qs !== undefined && (Array.isArray(qs) || typeof qs !== 'object')) {
+		throw new NodeOperationError(this.getNode(), 'Query Parameters must be a JSON object');
+	}
+
+	requestOptions.method = method as IHttpRequestOptions['method'];
+	requestOptions.url = path;
+	requestOptions.qs = { ...(requestOptions.qs ?? {}), ...((qs as IDataObject) ?? {}) };
+
+	const sendBody = this.getNodeParameter('customSendBody', false) as boolean;
+	if (sendBody && method !== 'GET' && method !== 'DELETE') {
+		requestOptions.body = parseJsonParameter(this, 'customBodyJson', 'Body') ?? {};
+	} else {
+		delete requestOptions.body;
+	}
+	return requestOptions;
+}
+
+/**
+ * Returns a preSend that checks JSON fields hold JSON objects.
+ * n8n swallows plain errors thrown inside expressions (the body silently becomes empty),
+ * so the check runs here, where a NodeOperationError reaches the user.
+ * A dotted name such as "options.additionalJson" reads an option inside a collection.
+ */
+export function jsonObjectPreSend(fields: Array<{ name: string; label: string }>) {
+	return async function (
+		this: IExecuteSingleFunctions,
+		requestOptions: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		for (const { name, label } of fields) {
+			const [parameter, option] = name.split('.');
+			let raw: unknown;
+			try {
+				raw = this.getNodeParameter(parameter, undefined) as unknown;
+			} catch (error) {
+				continue;
+			}
+			if (option !== undefined) raw = (raw as IDataObject | undefined)?.[option];
+			if (raw === undefined || raw === null || raw === '') continue;
+			let value = raw;
+			if (typeof raw === 'string') {
+				try {
+					value = JSON.parse(raw);
+				} catch (error) {
+					throw new NodeOperationError(this.getNode(), `${label} must be valid JSON`);
+				}
+			}
+			if (value === null || Array.isArray(value) || typeof value !== 'object') {
+				throw new NodeOperationError(this.getNode(), `${label} must be a JSON object`);
+			}
+		}
+		return requestOptions;
+	};
+}

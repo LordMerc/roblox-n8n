@@ -30,6 +30,38 @@ export const userOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Get Avatar 3D (Beta)',
+				value: 'get_avatar_3d',
+				description: "Get a link to the 3D model of a user's avatar",
+				action: 'Get avatar 3d',
+				routing: {
+					request: {
+						baseURL: 'https://thumbnails.roblox.com',
+						method: 'GET',
+						url: '/v1/users/avatar-3d',
+						qs: {
+							userId: '={{ $parameter["userId"] }}',
+						},
+					},
+				},
+			},
+			{
+				name: 'Get Outfit 3D (Beta)',
+				value: 'get_outfit_3d',
+				description: 'Get a link to the 3D model of an outfit',
+				action: 'Get outfit 3d',
+				routing: {
+					request: {
+						baseURL: 'https://thumbnails.roblox.com',
+						method: 'GET',
+						url: '/v1/users/outfit-3d',
+						qs: {
+							outfitId: '={{ $parameter["outfitId"] }}',
+						},
+					},
+				},
+			},
+			{
 				name: 'Get Subscription',
 				value: 'get_subscription',
 				description: 'Get a user subscription to a subscription product',
@@ -107,6 +139,7 @@ export const userFields: INodeProperties[] = [
 					'generate_thumbnail',
 					'get_thumbnail_operation',
 					'list_inventory_items',
+					'get_avatar_3d',
 				],
 			},
 		},
@@ -338,5 +371,18 @@ export const userFields: INodeProperties[] = [
 				description: 'The format of the thumbnail to generate',
 			},
 		],
+	},
+	{
+		displayName: 'Outfit ID',
+		name: 'outfitId',
+		type: 'string',
+		default: '',
+		required: true,
+		displayOptions: {
+			show: {
+				resource: ['user'],
+				operation: ['get_outfit_3d'],
+			},
+		},
 	},
 ];

@@ -25,6 +25,13 @@ import {
 	serverManagementOperations,
 	serverManagementFields,
 } from './ServerManagement/ServerManagementDescription';
+import { advertisingOperations, advertisingFields } from './Advertising/AdvertisingDescription';
+import { creatorStoreOperations, creatorStoreFields } from './CreatorStore/CreatorStoreDescription';
+import {
+	customRequestOperations,
+	customRequestFields,
+} from './CustomRequest/CustomRequestDescription';
+import { matchmakingOperations, matchmakingFields } from './Matchmaking/MatchmakingDescription';
 export class RobloxCloud implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Roblox Cloud',
@@ -62,6 +69,10 @@ export class RobloxCloud implements INodeType {
 				noDataExpression: true,
 				options: [
 					{
+						name: 'Advertising',
+						value: 'advertising',
+					},
+					{
 						name: 'Analytics',
 						value: 'analytics',
 					},
@@ -72,6 +83,14 @@ export class RobloxCloud implements INodeType {
 					{
 						name: 'Config',
 						value: 'config',
+					},
+					{
+						name: 'Creator Store',
+						value: 'creatorStoreProduct',
+					},
+					{
+						name: 'Custom API Request',
+						value: 'customRequest',
 					},
 					{
 						name: 'Developer Product',
@@ -92,6 +111,10 @@ export class RobloxCloud implements INodeType {
 					{
 						name: 'Luau Execution',
 						value: 'luauExecution',
+					},
+					{
+						name: 'Matchmaking',
+						value: 'matchmaking',
 					},
 					{
 						name: 'Notification',
@@ -128,6 +151,15 @@ export class RobloxCloud implements INodeType {
 				],
 				default: 'group',
 			},
+			...advertisingOperations,
+			...advertisingFields,
+
+			...creatorStoreOperations,
+			...creatorStoreFields,
+
+			...customRequestOperations,
+			...customRequestFields,
+
 			...analyticsOperations,
 			...analyticsFields,
 
@@ -161,6 +193,9 @@ export class RobloxCloud implements INodeType {
 
 			...luauExecutionOperations,
 			...luauExecutionFields,
+
+			...matchmakingOperations,
+			...matchmakingFields,
 
 			...notificationOperations,
 			...notificationFields,
