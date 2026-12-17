@@ -286,3 +286,62 @@ export async function secretPreSend(
 	requestOptions.body = body;
 	return requestOptions;
 }
+
+const parseJsonParameter = (
+	context: IExecuteSingleFunctions,
+	name: string,
+	label: string,
+): IDataObject | unknown[] | undefined => {
+	const raw = context.getNodeParameter(name, '') as unknown;
+	if (raw === undefined || raw === null || raw === '') return undefined;
+	if (typeof raw !== 'string') return raw as IDataObject;
+	if (raw.trim() === '') return undefined;
+	try {
+		return JSON.parse(raw) as IDataObject;
+	} catch (error) {
+		throw new NodeOperationError(context.getNode(), `${label} must be valid JSON`);
+	}
+};
+
+/**
+ * Builds a request to any Open Cloud endpoint for the Custom API Request operation.
+ * A path is sent to apis.roblox.com; a full https://*.roblox.com URL is sent to that host.
+ * The credential still adds the x-api-key header.
+ */
+export async function customRequestPreSend(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const method = (this.getNodeParameter('customMethod') as string).toUpperCase();
+	let path = String(this.getNodeParameter('customPath') as string).trim();
+	if (/^https?:\/\//i.test(path)) {
+		const url = new URL(path);
+		// Some Open Cloud endpoints live on other Roblox hosts, such as groups.roblox.com.
+		if (url.protocol !== 'https:' || !/(^|\.)roblox\.com$/i.test(url.hostname)) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Custom API Request only calls https://*.roblox.com. Use a path such as /cloud/v2/users/1.',
+			);
+		}
+		requestOptions.baseURL = url.origin;
+		path = url.pathname + url.search;
+	}
+	if (!path.startsWith('/')) path = `/${path}`;
+
+	const qs = parseJsonParameter(this, 'customQueryJson', 'Query Parameters');
+	if (qs !== undefined && (Array.isArray(qs) || typeof qs !== 'object')) {
+		throw new NodeOperationError(this.getNode(), 'Query Parameters must be a JSON object');
+	}
+
+	requestOptions.method = method as IHttpRequestOptions['method'];
+	requestOptions.url = path;
+	requestOptions.qs = { ...(requestOptions.qs ?? {}), ...((qs as IDataObject) ?? {}) };
+
+	const sendBody = this.getNodeParameter('customSendBody', false) as boolean;
+	if (sendBody && method !== 'GET' && method !== 'DELETE') {
+		requestOptions.body = parseJsonParameter(this, 'customBodyJson', 'Body') ?? {};
+	} else {
+		delete requestOptions.body;
+	}
+	return requestOptions;
+}

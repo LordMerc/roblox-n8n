@@ -114,10 +114,8 @@ export const universeOperations: INodeProperties[] = [
 						method: 'GET',
 						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}/user-restrictions:listLogs',
 						qs: {
-							maxPageSize:
-								'={{ $parameter["arguments_list_user_restriction_logs"].maxPageSize }}',
-							pageToken:
-								'={{ $parameter["arguments_list_user_restriction_logs"].pageToken }}',
+							maxPageSize: '={{ $parameter["arguments_list_user_restriction_logs"].maxPageSize }}',
+							pageToken: '={{ $parameter["arguments_list_user_restriction_logs"].pageToken }}',
 							filter: '={{ $parameter["arguments_list_user_restriction_logs"].filter }}',
 						},
 					},
@@ -162,6 +160,23 @@ export const universeOperations: INodeProperties[] = [
 						method: 'POST',
 						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}:restartServers',
 						body: {},
+					},
+				},
+			},
+			{
+				name: 'Translate Text (Beta)',
+				value: 'translate_text',
+				description: 'Translate text into one or more languages using Roblox automatic translation',
+				action: 'Translate text',
+				routing: {
+					request: {
+						method: 'POST',
+						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}:translateText',
+						body: `={{ {
+	text: $parameter["translateText"],
+	...($parameter["translateSourceLanguage"] ? { sourceLanguageCode: $parameter["translateSourceLanguage"] } : {}),
+	targetLanguageCodes: String($parameter["translateTargetLanguages"]).split(",").map((code) => code.trim()).filter((code) => code.length > 0),
+} }}`,
 					},
 				},
 			},
@@ -242,6 +257,7 @@ export const universeFields: INodeProperties[] = [
 					'list_user_restriction_logs',
 					'publish_universe_message',
 					'restart_universe_servers',
+					'translate_text',
 					'update_universe',
 					'update_place_user_restriction',
 					'update_user_restriction_universe',
@@ -269,7 +285,8 @@ export const universeFields: INodeProperties[] = [
 		type: 'json',
 		default: '{}',
 		required: true,
-		description: 'JSON object containing only writable universe fields; requires universe:write scope',
+		description:
+			'JSON object containing only writable universe fields; requires universe:write scope',
 		displayOptions: {
 			show: {
 				resource: ['universe'],
@@ -565,5 +582,49 @@ export const universeFields: INodeProperties[] = [
 				],
 			},
 		],
+	},
+	{
+		displayName: 'Text',
+		name: 'translateText',
+		type: 'string',
+		typeOptions: { rows: 3 },
+		default: '',
+		required: true,
+		description: 'The text to translate',
+		displayOptions: {
+			show: {
+				resource: ['universe'],
+				operation: ['translate_text'],
+			},
+		},
+	},
+	{
+		displayName: 'Target Language Codes',
+		name: 'translateTargetLanguages',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'es-es, fr-fr',
+		description: 'Comma-separated IETF BCP-47 language codes to translate into',
+		displayOptions: {
+			show: {
+				resource: ['universe'],
+				operation: ['translate_text'],
+			},
+		},
+	},
+	{
+		displayName: 'Source Language Code',
+		name: 'translateSourceLanguage',
+		type: 'string',
+		default: '',
+		placeholder: 'en-us',
+		description: 'Language of the input text. Leave empty to detect it automatically.',
+		displayOptions: {
+			show: {
+				resource: ['universe'],
+				operation: ['translate_text'],
+			},
+		},
 	},
 ];

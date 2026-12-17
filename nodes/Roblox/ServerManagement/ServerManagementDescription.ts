@@ -77,6 +77,24 @@ export const serverManagementOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'List Client Session Logs (Beta)',
+				value: 'list_client_session_logs',
+				description: "List client log entries from one player's play session on a game server",
+				action: 'List client session logs',
+				routing: {
+					request: {
+						method: 'GET',
+						url: `${placeUrl}/game-servers/{{ $parameter["jobId"] }}/client-sessions/{{ $parameter["clientSessionId"] }}/logs`,
+						qs: {
+							MaxPageSize: '={{ $parameter["server_query"].maxPageSize }}',
+							PageToken: '={{ $parameter["server_query"].pageToken }}',
+							OrderBy: '={{ $parameter["server_query"].orderBy }}',
+							Filter: '={{ $parameter["server_query"].filter }}',
+						},
+					},
+				},
+			},
+			{
 				name: 'List Game Server Logs (Beta)',
 				value: 'list_game_server_logs',
 				description: 'List log entries from a running game server',
@@ -124,6 +142,23 @@ export const serverManagementOperations: INodeProperties[] = [
 					},
 				},
 			},
+			{
+				name: 'Shut Down Game Server (Beta)',
+				value: 'shutdown_game_server',
+				description: 'Shut down one running game server by its job ID',
+				action: 'Shut down game server',
+				routing: {
+					request: {
+						method: 'POST',
+						url: '/matchmaking-api/v1/game-instances/shutdown',
+						body: `={{ {
+	placeId: Number($parameter["placeId"]),
+	gameId: $parameter["jobId"],
+	...($parameter["privateServerId"] ? { privateServerId: Number($parameter["privateServerId"]) } : {}),
+} }}`,
+					},
+				},
+			},
 		],
 		default: 'list_game_servers',
 	},
@@ -131,8 +166,10 @@ export const serverManagementOperations: INodeProperties[] = [
 
 const placeOperations = [
 	'get_game_server_filter_options',
+	'list_client_session_logs',
 	'list_game_server_logs',
 	'list_game_servers',
+	'shutdown_game_server',
 ];
 
 export const serverManagementFields: INodeProperties[] = [
@@ -145,6 +182,9 @@ export const serverManagementFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['serverManagement'],
+			},
+			hide: {
+				operation: ['shutdown_game_server'],
 			},
 		},
 	},
@@ -185,7 +225,34 @@ export const serverManagementFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['serverManagement'],
-				operation: ['list_game_server_logs'],
+				operation: ['list_client_session_logs', 'list_game_server_logs', 'shutdown_game_server'],
+			},
+		},
+	},
+	{
+		displayName: 'Client Session ID',
+		name: 'clientSessionId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The UUID of the play session',
+		displayOptions: {
+			show: {
+				resource: ['serverManagement'],
+				operation: ['list_client_session_logs'],
+			},
+		},
+	},
+	{
+		displayName: 'Private Server ID',
+		name: 'privateServerId',
+		type: 'string',
+		default: '',
+		description: 'The private server ID, if the game server is a private server',
+		displayOptions: {
+			show: {
+				resource: ['serverManagement'],
+				operation: ['shutdown_game_server'],
 			},
 		},
 	},
@@ -211,7 +278,7 @@ export const serverManagementFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['serverManagement'],
-				operation: ['list_game_server_logs', 'list_game_servers'],
+				operation: ['list_client_session_logs', 'list_game_server_logs', 'list_game_servers'],
 			},
 		},
 		options: [

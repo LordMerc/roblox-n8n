@@ -14,6 +14,30 @@ export const placeOperations: INodeProperties[] = [
 		},
 		options: [
 			{
+				name: 'Get Instance (Beta)',
+				value: 'get_instance',
+				description: 'Get a data model instance in a place, such as a script, and its properties',
+				action: 'Get instance',
+				routing: {
+					request: {
+						method: 'GET',
+						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}/places/{{ $parameter["placeId"] }}/instances/{{ $parameter["instanceId"] }}',
+					},
+				},
+			},
+			{
+				name: 'Get Instance Update Operation (Beta)',
+				value: 'get_instance_operation',
+				description: 'Check the status of a long-running Update Instance operation',
+				action: 'Get instance update operation',
+				routing: {
+					request: {
+						method: 'GET',
+						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}/places/{{ $parameter["placeId"] }}/instances/{{ $parameter["instanceId"] }}/operations/{{ $parameter["operationId"] }}',
+					},
+				},
+			},
+			{
 				name: 'Get Place',
 				value: 'get_place',
 				description: 'Get details of a place',
@@ -22,6 +46,23 @@ export const placeOperations: INodeProperties[] = [
 					request: {
 						method: 'GET',
 						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}/places/{{ $parameter["placeId"] }}',
+					},
+				},
+			},
+			{
+				name: 'List Instance Children (Beta)',
+				value: 'list_instance_children',
+				description:
+					'List the child instances of a data model instance. Use root as the instance ID to start at the top.',
+				action: 'List instance children',
+				routing: {
+					request: {
+						method: 'GET',
+						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}/places/{{ $parameter["placeId"] }}/instances/{{ $parameter["instanceId"] }}:listChildren',
+						qs: {
+							maxPageSize: '={{ $parameter["instance_list_query"].maxPageSize }}',
+							pageToken: '={{ $parameter["instance_list_query"].pageToken }}',
+						},
 					},
 				},
 			},
@@ -41,6 +82,23 @@ export const placeOperations: INodeProperties[] = [
 					},
 					send: {
 						preSend: [placeFilePreSend],
+					},
+				},
+			},
+			{
+				name: 'Update Instance (Beta)',
+				value: 'update_instance',
+				description:
+					'Update properties of a data model instance, such as script source. Returns a long-running operation.',
+				action: 'Update instance',
+				routing: {
+					request: {
+						method: 'PATCH',
+						url: '=/cloud/v2/universes/{{ $parameter["universeId"] }}/places/{{ $parameter["placeId"] }}/instances/{{ $parameter["instanceId"] }}',
+						qs: {
+							updateMask: '={{ $parameter["instanceUpdateMask"] }}',
+						},
+						body: '={{ typeof $parameter["instanceBodyJson"] === "string" ? JSON.parse($parameter["instanceBodyJson"]) : $parameter["instanceBodyJson"] }}',
 					},
 				},
 			},
@@ -80,6 +138,10 @@ export const placeFields: INodeProperties[] = [
 					'get_place',
 					'publish_place',
 					'update_place',
+					'get_instance',
+					'get_instance_operation',
+					'list_instance_children',
+					'update_instance',
 					'get_user_restriction_universe',
 					'get_user_restrictions_universe',
 					'update_user_restriction_universe',
@@ -97,7 +159,15 @@ export const placeFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['place'],
-				operation: ['get_place', 'publish_place', 'update_place'],
+				operation: [
+					'get_place',
+					'publish_place',
+					'update_place',
+					'get_instance',
+					'get_instance_operation',
+					'list_instance_children',
+					'update_instance',
+				],
 			},
 		},
 	},
@@ -177,6 +247,98 @@ export const placeFields: INodeProperties[] = [
 				},
 				default: 10,
 				description: 'The maximum number of players allowed in the place',
+			},
+		],
+	},
+	{
+		displayName: 'Instance ID',
+		name: 'instanceId',
+		type: 'string',
+		default: 'root',
+		required: true,
+		description: 'The instance ID. Use root for the top of the data model.',
+		displayOptions: {
+			show: {
+				resource: ['place'],
+				operation: [
+					'get_instance',
+					'get_instance_operation',
+					'list_instance_children',
+					'update_instance',
+				],
+			},
+		},
+	},
+	{
+		displayName: 'Operation ID',
+		name: 'operationId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The operation ID returned by Update Instance',
+		displayOptions: {
+			show: {
+				resource: ['place'],
+				operation: ['get_instance_operation'],
+			},
+		},
+	},
+	{
+		displayName: 'Update Mask',
+		name: 'instanceUpdateMask',
+		type: 'string',
+		default: '',
+		placeholder: 'engineInstance.Details.Script.Source',
+		description: 'Comma-separated list of fields to update',
+		displayOptions: {
+			show: {
+				resource: ['place'],
+				operation: ['update_instance'],
+			},
+		},
+	},
+	{
+		displayName: 'Instance (JSON)',
+		name: 'instanceBodyJson',
+		type: 'json',
+		default:
+			'{\n  "engineInstance": {\n    "Details": {\n      "Script": {\n        "Source": "print(\'hello\')"\n      }\n    }\n  }\n}',
+		required: true,
+		description: 'The instance resource with the properties to change',
+		displayOptions: {
+			show: {
+				resource: ['place'],
+				operation: ['update_instance'],
+			},
+		},
+	},
+	{
+		displayName: 'Query Options',
+		name: 'instance_list_query',
+		type: 'collection',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['place'],
+				operation: ['list_instance_children'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Max Page Size',
+				name: 'maxPageSize',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 200 },
+				default: 50,
+				description: 'Max number of results to return',
+			},
+			{
+				displayName: 'Page Token',
+				name: 'pageToken',
+				type: 'string',
+				typeOptions: { password: true },
+				default: '',
+				description: 'Token from a previous response to get the next page',
 			},
 		],
 	},

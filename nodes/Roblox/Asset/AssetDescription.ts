@@ -71,6 +71,23 @@ export const assetOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Get Asset 3D Thumbnail (Beta)',
+				value: 'get_asset_3d_thumbnail',
+				description: 'Get a link to the 3D model thumbnail of an asset',
+				action: 'Get asset 3d thumbnail',
+				routing: {
+					request: {
+						baseURL: 'https://thumbnails.roblox.com',
+						method: 'GET',
+						url: '/v1/assets-thumbnail-3d',
+						qs: {
+							assetId: '={{ $parameter["assetId"] }}',
+							useGltf: '={{ $parameter["assetUseGltf"] || undefined }}',
+						},
+					},
+				},
+			},
+			{
 				name: 'Get Asset Operation (Beta)',
 				value: 'get_asset_operation',
 				description: 'Poll the operation returned by Create Asset or Update Asset until it is done',
@@ -91,6 +108,29 @@ export const assetOperations: INodeProperties[] = [
 					request: {
 						method: 'GET',
 						url: `${assetUrl}/versions/{{ $parameter["assetVersionNumber"] }}`,
+					},
+				},
+			},
+			{
+				name: 'Grant Asset Permissions (Beta)',
+				value: 'grant_asset_permissions',
+				description:
+					'Grant a user, group, or universe permission to use up to 50 assets, such as sharing audio with an experience',
+				action: 'Grant asset permissions',
+				routing: {
+					request: {
+						method: 'PATCH',
+						url: '/asset-permissions-api/v1/assets/permissions',
+						body: `={{ {
+	subjectType: $parameter["permissionSubjectType"],
+	subjectId: $parameter["permissionSubjectType"] === "All" ? "" : String($parameter["permissionSubjectId"]),
+	action: $parameter["permissionAction"],
+	requests: String($parameter["permissionAssetIds"])
+		.split(",")
+		.map((id) => id.trim())
+		.filter((id) => id.length > 0)
+		.map((id) => ({ assetId: Number(id), grantToDependencies: $parameter["permissionGrantToDependencies"] })),
+} }}`,
 					},
 				},
 			},
@@ -180,6 +220,7 @@ export const assetOperations: INodeProperties[] = [
 const assetIdOperations = [
 	'archive_asset',
 	'get_asset',
+	'get_asset_3d_thumbnail',
 	'get_asset_version',
 	'list_asset_versions',
 	'restore_asset',
@@ -522,5 +563,100 @@ export const assetFields: INodeProperties[] = [
 				description: 'A page token from a previous call, used to fetch the next page',
 			},
 		],
+	},
+	{
+		displayName: 'Asset IDs',
+		name: 'permissionAssetIds',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: '123456, 234567',
+		description: 'Comma-separated asset IDs to grant the permission on (up to 50)',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['grant_asset_permissions'],
+			},
+		},
+	},
+	{
+		displayName: 'Subject Type',
+		name: 'permissionSubjectType',
+		type: 'options',
+		options: [
+			{ name: 'All', value: 'All' },
+			{ name: 'Group', value: 'Group' },
+			{ name: 'Group Roleset', value: 'GroupRoleset' },
+			{ name: 'Universe', value: 'Universe' },
+			{ name: 'User', value: 'User' },
+		],
+		default: 'Universe',
+		description: 'Who receives the permission',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['grant_asset_permissions'],
+			},
+		},
+	},
+	{
+		displayName: 'Subject ID',
+		name: 'permissionSubjectId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The ID of the user, group, roleset, or universe that receives the permission',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['grant_asset_permissions'],
+			},
+			hide: {
+				permissionSubjectType: ['All'],
+			},
+		},
+	},
+	{
+		displayName: 'Action',
+		name: 'permissionAction',
+		type: 'options',
+		options: [
+			{ name: 'Use', value: 'Use' },
+			{ name: 'Edit', value: 'Edit' },
+		],
+		default: 'Use',
+		description: 'The permission to grant',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['grant_asset_permissions'],
+			},
+		},
+	},
+	{
+		displayName: 'Grant to Dependencies',
+		name: 'permissionGrantToDependencies',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to also grant the permission on assets these assets depend on',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['grant_asset_permissions'],
+			},
+		},
+	},
+	{
+		displayName: 'Use glTF',
+		name: 'assetUseGltf',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to request the model in glTF format',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['get_asset_3d_thumbnail'],
+			},
+		},
 	},
 ];
