@@ -2,7 +2,48 @@
 
 # n8n-nodes-roblox
 
+[![npm version](https://img.shields.io/npm/v/n8n-nodes-roblox)](https://www.npmjs.com/package/n8n-nodes-roblox)
+[![Total npm downloads](https://img.shields.io/npm/dt/n8n-nodes-roblox?label=total%20downloads)](https://www.npmjs.com/package/n8n-nodes-roblox)
+[![Monthly npm downloads](https://img.shields.io/npm/dm/n8n-nodes-roblox?label=downloads)](https://www.npmjs.com/package/n8n-nodes-roblox)
+[![License](https://img.shields.io/npm/l/n8n-nodes-roblox)](https://github.com/LordMerc/roblox-n8n/blob/master/LICENSE.md)
+
 This project provides custom community nodes for [n8n](https://n8n.io) that integrate with the [Roblox Open Cloud API](https://create.roblox.com/docs/cloud). It allows you to connect your Roblox experience with automated workflows in n8n — including data access, place publishing, messaging, and more.
+
+[Install](#installation) · [Quick start](#quick-start) · [npm](https://www.npmjs.com/package/n8n-nodes-roblox) · [Releases](https://github.com/LordMerc/roblox-n8n/releases) · [Roblox DevForum thread](https://devforum.roblox.com/t/105k-downloads-roblox-for-n8n-automation/3677680)
+
+## Installation
+
+You need a self-hosted n8n instance and an Owner or Admin account on it.
+
+1. In n8n, go to **Instance settings > Community nodes** and select **Install**.
+2. Enter `n8n-nodes-roblox` as the npm package name.
+3. Accept the community node risk notice, then select **Install**.
+
+The n8n docs cover [other ways to install community nodes](https://docs.n8n.io/integrations/community-nodes/installation/).
+
+This adds three nodes: **Roblox Cloud**, **Roblox Cloud Trigger**, and **Roblox Legacy**.
+
+## Quick start
+
+This example sends a message from n8n to your live game servers.
+
+1. Create an API key in the [Roblox Creator Dashboard](https://create.roblox.com/dashboard/credentials). Give it access to your experience with the `universe-messaging-service:publish` scope. Only add the scopes that your workflow needs.
+2. In n8n, create a **Roblox Cloud API** credential and paste the key into **API Token**.
+3. Add a **Roblox Cloud** node, set **Resource** to `Universe` and **Operation** to `Publish Universe Message`.
+4. Enter your universe ID, a topic such as `Announcements`, and your message.
+5. In your game, listen for the topic in a server script:
+
+   ```lua
+   local MessagingService = game:GetService("MessagingService")
+
+   MessagingService:SubscribeAsync("Announcements", function(message)
+   	print(message.Data)
+   end)
+   ```
+
+6. Run the workflow while a live server is running.
+
+To start a workflow from Roblox instead, use **Roblox Cloud Trigger**. It polls for new group audit log entries or group join requests.
 
 ## Features
 
@@ -66,67 +107,118 @@ This project provides custom community nodes for [n8n](https://n8n.io) that inte
 - `Roblox Cloud Trigger`
   - Events: `Group Audit Log Entry`, `Group Join Request`. Arguments: `eventType`, `groupId`, audit-log filters `actionType`, `userId`, `limit`, and join-request page size `maxPageSize`.
 
-## Group API Scopes
+## API Key Scopes
+
+Each resource needs its own scopes on your Roblox API key. Open a section to see them.
+
+<details>
+<summary>Group</summary>
 
 The Group resource uses the existing Roblox Cloud API key credential. Group Forum category, post, and comment list operations require `group-forum:read`. Join request reads require `group:read`; accepting and declining join requests, updating group memberships, assigning roles, and unassigning roles require `group:write`. Listing or getting roles can use `group:read` to include non-guest role permissions. Audit log, description, settings, group policy, manageable groups, and pending groups operations require `legacy-group:manage`; notification preference updates require `legacy-user:manage`. Roblox's current Groups reference does not list an additional API-key scope for Get Group or List Group Memberships. Cookie-only Group ban and unban endpoints are unsupported by this API-key node; it does not store or transmit a `.ROBLOSECURITY` cookie.
 
-## Configs API Scopes
+</details>
+
+<details>
+<summary>Configs</summary>
 
 The Config resource uses the existing Roblox Cloud API key credential. Published config, full config, draft, and revision reads require the `universe:read` scope. Draft changes, draft reset, publish, and revision restore require the `universe:write` scope.
 
-## Notification API Scopes
+</details>
+
+<details>
+<summary>Notification</summary>
 
 The Create User Notification operation uses the existing Roblox Cloud API key credential and requires the `user.user-notification:write` scope.
 
-## User Subscription API Scopes
+</details>
+
+<details>
+<summary>User Subscription</summary>
 
 The Get Subscription user operation requires either `universe:write` or `universe.subscription-product.subscription:read`.
 
-## Universe API Scopes
+</details>
+
+<details>
+<summary>Universe</summary>
 
 Update Universe uses the existing Roblox Cloud API key credential and requires the `universe:write` scope. Supply only writable fields in `universeUpdateJson` and list those fields in `universeUpdateMask`; after updating, re-read the universe to verify the mutation, as Roblox recommends.
 
-## Bans and Blocks API Scopes
+</details>
+
+<details>
+<summary>Bans and Blocks</summary>
 
 The universe and place user restriction operations use the existing Roblox Cloud API key credential. Listing and getting user restrictions, and listing user restriction logs, require `universe.user-restriction:read`. Updating universe-level or place-level user restrictions requires `universe.user-restriction:write`. Roblox also documents Group ban and blocked-keyword endpoints on the Bans and Blocks page, but they require legacy cookie authentication and are unsupported by the `RobloxCloudApi` API-key credential.
 
-## Team Create API Scopes
+</details>
+
+<details>
+<summary>Team Create</summary>
 
 The Team Create resource uses the existing Roblox Cloud API key credential and requires the `legacy-team-collaboration:manage` scope.
 
-## Storage API Scopes
+</details>
+
+<details>
+<summary>Storage</summary>
 
 The Storage resource uses the existing Roblox Cloud API key credential. Standard data store control operations use `universe-datastores.control:list`, `universe-datastores.control:delete`, and `universe-datastores.control:snapshot`. Standard entry operations use `universe-datastores.objects:list`, `universe-datastores.objects:read`, `universe-datastores.objects:create`, `universe-datastores.objects:update`, `universe-datastores.objects:delete`, and `universe-datastores.versions:list`. Memory store queues use `memory-store.queue:add`, `memory-store.queue:dequeue`, and `memory-store.queue:discard`; memory store sorted maps use `memory-store.sorted-map:read` and `memory-store.sorted-map:write`; memory store flush uses `memory-store:flush`. Ordered data store reads require `universe.ordered-data-store.scope.entry:read`; ordered data store writes require `universe.ordered-data-store.scope.entry:write`.
 
-## Luau Execution API Scopes
+</details>
+
+<details>
+<summary>Luau Execution</summary>
 
 The Luau Execution resource uses the existing Roblox Cloud API key credential. Creating session tasks and binary inputs requires `universe.place.luau-execution-session:write`. Reading session tasks and logs requires `universe.place.luau-execution-session:read`; Roblox also allows those reads with `universe.place.luau-execution-session:write`.
 
-## Asset and Place Publishing API Scopes
+</details>
+
+<details>
+<summary>Asset and Place Publishing</summary>
 
 Asset reads (`get_asset`, versions, operations, quotas) require `asset:read`. Creating, updating, rolling back, archiving, and restoring assets require `asset:read` and `asset:write`. Uploads come from an n8n binary field, up to 20 MB per file. Publish Place requires `universe-places:write` and is limited by Roblox to 30 requests per minute per API key owner.
 
-## Developer Product and Game Pass API Scopes
+</details>
+
+<details>
+<summary>Developer Product and Game Pass</summary>
 
 Developer product reads require `developer-product:read` and writes require `developer-product:write`. Game pass reads require `game-pass:read` and writes require `game-pass:write`. To attach an icon, put the image in an n8n binary field and enter its name in `productImageBinaryProperty`.
 
-## Server Management and Analytics API Scopes
+</details>
+
+<details>
+<summary>Server Management and Analytics</summary>
 
 Listing game servers, reading server logs, getting filter options, listing restarts, and forecasting restarts require `universe:read`. Launching a restart requires `universe:write`. Analytics queries and their operations require `universe.analytics:read`.
 
-## Secrets API Scopes
+</details>
+
+<details>
+<summary>Secrets</summary>
 
 Listing secrets and getting the public key require `universe.secret:read`. Creating, updating, and deleting secrets require `universe.secret:write`. In plain-text mode the node fetches the universe public key and encrypts the content with a libsodium sealed box (using `tweetnacl` and `blakejs`) before sending it, so the plain value never leaves n8n unencrypted.
 
-## Inventory API Scopes
+</details>
+
+<details>
+<summary>Inventory</summary>
 
 List Inventory Items requires `user.inventory-item:read` unless the user has made their inventory public.
 
-## December 2026 Endpoint API Scopes
+</details>
+
+<details>
+<summary>December 2026 Endpoint</summary>
 
 Scheduled notification listing and opt-in checks require `user.user-notification:read`; cancelling requires `user.user-notification:write`. Place instance reads require `universe.place.instance:read` and updates require `universe.place.instance:write`. Translate Text requires `universe:write`. Grant Asset Permissions requires `asset-permissions:write`. Creator Store products need `creator-store-product:read` or `creator-store-product:write`; Creator Store search and asset details need `creator-store-product:read`; saves need `creator-store-save:read` or `creator-store-save:write`. Advertising reads need `ad.campaign:read` (`ad.billing:read` for billing accounts) and campaign or creative changes need `ad.campaign:write`. Custom dashboards need `universe.analytics.dashboard:read` or `universe.analytics.dashboard:write`. Matchmaking needs `universe.matchmaking-configuration:read` or `universe.matchmaking-configuration:write`. Group invitations need `group:read` or `group:write`, and universe payouts need `group.payout:read`. 3D thumbnails need `thumbnail:read`. Client session logs need `universe:read` and Shut Down Game Server needs `universe:write`.
 
-## Prerequisites
+</details>
+
+## Development
+
+### Prerequisites
 
 Before getting started, ensure you have the following:
 
@@ -137,7 +229,7 @@ Before getting started, ensure you have the following:
   npm install -g n8n
   ```
 
-## Setup
+### Setup
 
 1. Clone this repository:
 
@@ -160,7 +252,7 @@ Before getting started, ensure you have the following:
    npm run lintfix    # Auto-fix common issues
    ```
 
-## Running Locally
+### Running Locally
 
 To test your custom node within your local n8n environment, follow the official guide here:  
 👉 [Run your node locally](https://docs.n8n.io/integrations/creating-nodes/test/run-node-locally/)
@@ -173,6 +265,8 @@ Learn more about the endpoints and features available from Roblox's Open Cloud p
 ## Contributing
 
 If you improve or expand functionality, feel free to open a PR! This is a community project meant to accelerate Roblox ↔ automation use cases.
+
+Found a bug or need an endpoint? [Open an issue](https://github.com/LordMerc/roblox-n8n/issues).
 
 ## License
 
